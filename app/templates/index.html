@@ -1,0 +1,80 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Two-Tier Flask DevOps App</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <div class="container">
+        <h1>My DevOps Message Board</h1>
+        <p>Flask + MySQL + Docker</p>
+
+        <form id="messageForm">
+            <input type="text" id="name" placeholder="Enter your name" required>
+
+            <textarea id="message" placeholder="Write your message..." required></textarea>
+
+            <button type="submit">Submit Message</button>
+        </form>
+
+        <h2>Saved Messages</h2>
+        <div id="messages"></div>
+    </div>
+
+    <script>
+        async function loadMessages() {
+            const response = await fetch('/messages');
+            const messages = await response.json();
+
+            const container = document.getElementById('messages');
+            container.innerHTML = '';
+
+            messages.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'message-card';
+
+                const name = document.createElement('strong');
+                name.textContent = item.name;
+
+                const message = document.createElement('p');
+                message.textContent = item.message;
+
+                const date = document.createElement('small');
+                date.textContent = new Date(item.created_at).toLocaleString();
+
+                div.append(name, message, date);
+                container.appendChild(div);
+            });
+        }
+
+        document.getElementById('messageForm').addEventListener('submit', async (event) => {
+            event.preventDefault();
+
+            const name = document.getElementById('name').value;
+            const message = document.getElementById('message').value;
+
+            const response = await fetch('/messages', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ name, message })
+            });
+
+            if (response.ok) {
+                document.getElementById('messageForm').reset();
+                loadMessages();
+            } else {
+                alert('Unable to save message');
+            }
+        });
+
+        loadMessages();
+    </script>
+
+</body>
+</html>

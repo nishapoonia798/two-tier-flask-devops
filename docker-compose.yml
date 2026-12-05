@@ -1,0 +1,49 @@
+
+services:
+  # Flask application
+  web:
+    build: .
+    container_name: two-tier-flask-app
+    ports:
+      - "5001:5001"
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_USER: appuser
+      DB_PASSWORD: app_password
+      DB_NAME: devops_db
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - two-tier-network
+
+  # MySQL database
+  db:
+    image: mysql:8.4
+    container_name: two-tier-mysql-compose
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: devops_db
+      MYSQL_USER: appuser
+      MYSQL_PASSWORD: app_password
+    ports:
+      - "3308:3306"
+    volumes:
+      - mysql_data_compose:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot_password"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - two-tier-network
+
+networks:
+  two-tier-network:
+    driver: bridge
+
+volumes:
+  mysql_data_compose:
+
