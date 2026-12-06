@@ -16,9 +16,25 @@ pipeline {
                     test -f Dockerfile
                     test -f docker-compose.yml
                     test -f requirements.txt
+                    test -f requirements-dev.txt
                     test -f app/app.py
+                    test -f tests/test_app.py
 
                     echo "All required project files are present!"
+                '''
+            }
+        }
+
+        stage('Run Automated Tests') {
+            steps {
+                echo 'Running Flask application tests'
+
+                sh '''
+                    docker run --rm \
+                    -v "$WORKSPACE:/app" \
+                    -w /app \
+                    python:3.12-slim \
+                    sh -c "pip install --no-cache-dir -r requirements-dev.txt && python -m pytest -v"
                 '''
             }
         }
@@ -34,4 +50,3 @@ pipeline {
         }
     }
 }
-
