@@ -84,6 +84,32 @@ pipeline {
                 }
             }
         }
-        
+        stage('Deploy to EC2') {
+            steps {
+                echo 'Deploying Flask application to EC2'
+
+                withCredentials([sshUserPrivateKey(
+                    credentialsId: 'ec2-ssh-credentials',
+                    keyFileVariable: 'SSH_KEY',
+                    usernameVariable: 'SSH_USER'
+                )]) {
+                    sh '''
+                        EC2_HOST=15.135.76.222
+                        ECR_REGISTRY=026910960949.dkr.ecr.ap-southeast-2.amazonaws.com
+
+                        mkdir -p ~/.ssh
+                        chmod 700 ~/.ssh
+                        ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
+
+                        ssh -i "$SSH_KEY" "$SSH_USER@$EC2_HOST" "
+                            aws ecr get-login-password --region ap-southeast-2 | sudo docker login --username AWS --password-stdin $ECR_REGISTRY &&
+                            cd /home/ubuntu/two-tier-flask-deploy &&
+                            sudo env IMAGE_TAG=$BUILD_NUMBER docker compose pull web &&
+                            sudo env IMAGE_TAG=$BUILD_NUMBER docker compose up -d
+                        "
+                    '''
+                }
+            }
+        }
     }
 }
