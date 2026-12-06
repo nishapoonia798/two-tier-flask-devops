@@ -48,5 +48,20 @@ pipeline {
                 echo 'Docker image built successfully!'
             }
         }
+
+        stage('Test AWS Authentication') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'aws-ecr-credentials',
+                    usernameVariable: 'AWS_ACCESS_KEY_ID',
+                    passwordVariable: 'AWS_SECRET_ACCESS_KEY'
+                )]) {
+                    sh '''
+                        export AWS_DEFAULT_REGION=ap-southeast-2
+                        aws sts get-caller-identity
+                    '''
+                }
+            }
+        }
     }
 }
