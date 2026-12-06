@@ -63,5 +63,27 @@ pipeline {
                 }
             }
         }
+        stage('Push Image to ECR') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'aws-ecr-credentials',
+                    usernameVariable: 'AWS_ACCESS_KEY_ID',
+                    passwordVariable: 'AWS_SECRET_ACCESS_KEY'
+                )]) {
+                    sh '''
+                        export AWS_DEFAULT_REGION=ap-southeast-2
+
+                        ECR_URI=026910960949.dkr.ecr.ap-southeast-2.amazonaws.com/two-tier-flask-devops
+
+                        aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin 026910960949.dkr.ecr.ap-southeast-2.amazonaws.com
+
+                        docker tag two-tier-flask-app:${BUILD_NUMBER} $ECR_URI:${BUILD_NUMBER}
+
+                        docker push $ECR_URI:${BUILD_NUMBER}
+                    '''
+                }
+            }
+        }
+        
     }
 }
