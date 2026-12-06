@@ -22,6 +22,16 @@ pipeline {
                 '''
             }
         }
+
+        stage('Build Docker Image') {
+            steps {
+                echo 'Building Flask application Docker image'
+
+                sh 'docker build -t two-tier-flask-app:${BUILD_NUMBER} .'
+
+                echo 'Docker image built successfully!'
+            }
+        }
     }
 }
 
